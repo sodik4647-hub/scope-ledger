@@ -1,0 +1,13 @@
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+workspace*.json
+# Local case files may be named freely; tracked demo JSON lives in examples/.
+/*.json
+*.lock
+.scope-ledger-*
+*.zip
+evidence/
+.env
+.DS_Store

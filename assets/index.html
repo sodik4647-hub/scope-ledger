@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#f5f5f0">
+  <meta name="description" content="Локальная смета проекта и журнал согласованных изменений.">
+  <title>Scope Ledger — смета и изменения</title>
+  <link rel="icon" type="image/svg+xml" href="/assets/mark.svg">
+  <link rel="stylesheet" href="/assets/style.css">
+  <script defer src="/assets/app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#workspace">К рабочей области</a>
+  <header class="topbar">
+    <div class="shell topbar-inner">
+      <div class="brand">
+        <svg width="35" height="35" viewBox="0 0 36 36" aria-hidden="true">
+          <rect x="1" y="1" width="34" height="34" rx="8" fill="currentColor"/>
+          <path d="M11 10h14v16H11zM15 15h6m-6 4h6m-6 4h3" fill="none" stroke="#f8efdb" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span>Scope <span>Ledger</span></span>
+      </div>
+      <span class="local-chip"><span aria-hidden="true"></span>Локальный расчёт</span>
+    </div>
+  </header>
+
+  <main class="shell" id="workspace" tabindex="-1">
+    <section class="intro" aria-labelledby="project-heading">
+      <div>
+        <p class="eyebrow">Рабочая смета проекта</p>
+        <h1 id="project-heading">Смета и изменения</h1>
+        <p class="intro-copy">Зафиксируйте согласованный объём и ведите допработы отдельно. В текущую смету входят только принятые изменения.</p>
+      </div>
+      <nav class="section-nav" aria-label="Разделы сметы">
+        <a href="#baseline-heading">База</a>
+        <a href="#changes-heading">Изменения</a>
+        <a href="#timeline-summary" data-open-panel="timeline-panel">Ревизии</a>
+        <a href="#current-scope-summary" data-open-panel="current-scope-panel">Текущий состав</a>
+        <a href="#files-summary" data-open-panel="files-panel">Файлы</a>
+      </nav>
+    </section>
+    <div class="status-row">
+      <p class="live" id="status-bar" role="status" aria-live="polite" aria-atomic="true">Открываем смету…</p>
+      <button class="button button-quiet" id="reload-state" type="button" hidden>Обновить данные</button>
+    </div>
+    <noscript><p class="noscript-note">Для просмотра и редактирования нужен JavaScript. Включите его и перезагрузите страницу.</p></noscript>
+
+    <section class="totals" aria-labelledby="totals-heading">
+      <h2 class="visually-hidden" id="totals-heading">Итоги сметы</h2>
+      <dl class="total-grid">
+        <div class="total-card total-current">
+          <dt>Текущая смета</dt>
+          <dd id="total-current">—</dd>
+          <small>База и принятые изменения</small>
+        </div>
+        <div class="total-card">
+          <dt>Базовый объём</dt>
+          <dd id="total-baseline">—</dd>
+        </div>
+        <div class="total-card">
+          <dt>Принятые изменения</dt>
+          <dd id="total-approved">—</dd>
+        </div>
+        <div class="total-card total-pending">
+          <dt>На рассмотрении</dt>
+          <dd id="total-pending">—</dd>
+          <small>Не входят в итог</small>
+        </div>
+        <div class="total-card total-rejected">
+          <dt>Отклонено</dt>
+          <dd id="total-rejected">—</dd>
+          <small>Не входят в итог</small>
+        </div>
+      </dl>
+      <p class="summary-note" id="summary-note">Расчёт для сверки. Это не счёт и не подписанный договор.</p>
+    </section>
+
+    <section class="panel" id="baseline-panel" aria-labelledby="baseline-heading">
+      <header class="panel-head">
+        <div>
+          <p class="eyebrow">01 · Зафиксируйте базу</p>
+          <h2 id="baseline-heading" tabindex="-1">Базовый объём</h2>
+          <p class="panel-description" id="baseline-state" role="status" aria-live="polite" aria-atomic="true">Загрузка базы…</p>
+        </div>
+      </header>
+      <div class="panel-body">
+        <form id="baseline-form" method="dialog" autocomplete="off">
+          <div class="project-fields">
+            <div class="field">
+              <label for="project-name">Название проекта</label>
+              <input id="project-name" type="text" maxlength="200" required>
+            </div>
+            <div class="field currency-field">
+              <label for="project-currency">Валюта</label>
+              <select id="project-currency">
+                <option value="RUB">RUB · ₽</option>
+                <option value="USD">USD · $</option>
+                <option value="EUR">EUR · €</option>
+              </select>
+            </div>
+          </div>
+          <div class="line-header">
+            <div>
+              <h3 id="baseline-lines-heading">Позиции сметы</h3>
+              <p class="helper" id="baseline-line-help">Часы можно указать дробью; штуки — целым числом, фиксированная работа — одна позиция. Количество и ставка: до двух знаков после запятой.</p>
+            </div>
+            <button class="button button-secondary" id="baseline-add" type="button" disabled>Добавить позицию</button>
+          </div>
+          <div class="line-list" id="baseline-items" aria-labelledby="baseline-lines-heading"></div>
+          <p class="live" id="baseline-feedback" role="status" aria-live="polite" aria-atomic="true"></p>
+          <div class="actions baseline-actions">
+            <button class="button button-secondary" id="baseline-recheck" type="button" hidden>Сверить изменения</button>
+            <button class="button button-quiet" id="baseline-discard" type="button" hidden>Отменить несохранённые правки</button>
+            <button class="button button-secondary" id="baseline-save" type="submit" disabled>Сохранить базу</button>
+            <button class="button button-primary" id="baseline-freeze" type="button" aria-haspopup="dialog" disabled>Зафиксировать согласованную базу</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <section class="panel" id="changes-panel" aria-labelledby="changes-heading">
+      <header class="panel-head">
+        <div>
+          <p class="eyebrow">02 · Учитывайте изменения</p>
+          <h2 id="changes-heading" tabindex="-1">Запросы на изменение</h2>
+          <p class="panel-description">Добавления и исключения из объёма. При частичном снятии точная сумма после принятия может отличаться на копейку из-за округления остатка.</p>
+        </div>
+        <button class="button button-primary" id="change-open" type="button" aria-haspopup="dialog" disabled>Новый запрос</button>
+      </header>
+      <form class="changes-filter-form" id="changes-filter-form" method="dialog" hidden>
+        <div class="field">
+          <label for="changes-filter">Статус запросов</label>
+          <select id="changes-filter" aria-controls="changes-list">
+            <option value="">Все статусы</option>
+            <option value="proposed">На рассмотрении</option>
+            <option value="approved">Согласовано</option>
+            <option value="rejected">Отклонено</option>
+          </select>
+        </div>
+        <p class="live" id="changes-count" role="status" aria-atomic="true"></p>
+      </form>
+      <ol class="clean-list changes-list" id="changes-list" aria-label="Запросы на изменение" role="list"></ol>
+      <div class="empty" id="changes-empty">
+        <p>Пока нет запросов.</p>
+        <small>После фиксации базы добавьте первый запрос.</small>
+      </div>
+      <div class="empty" id="changes-filter-empty" hidden>
+        <p>Нет запросов с выбранным статусом.</p>
+        <small>Выберите другой статус или вернитесь к списку всех запросов.</small>
+      </div>
+    </section>
+
+    <details class="panel" id="timeline-panel">
+      <summary id="timeline-summary" aria-label="Ревизии сметы">
+        <span class="section-summary">
+          <span class="eyebrow">03 · Журнал</span>
+          <span class="summary-title">Ревизии сметы</span>
+          <span class="panel-description">Когда зафиксировали базу и какие решения приняли</span>
+        </span>
+        <svg class="chevron" width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="m5 7.5 5 5 5-5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </summary>
+      <div class="panel-body detail-body">
+        <p class="helper" id="timeline-empty">Журнал пока пуст.</p>
+        <p id="timeline-feedback" class="live" role="status" aria-live="polite" aria-atomic="true"></p>
+        <ol class="clean-list timeline-list" id="timeline-list" aria-label="История ревизий" role="list"></ol>
+        <section class="timeline-detail" id="timeline-detail" aria-label="Сведения о ревизии" tabindex="-1" hidden></section>
+        <section class="compare-panel" aria-labelledby="compare-heading">
+          <h3 id="compare-heading">Сравнение согласованных ревизий</h3>
+          <p class="helper" id="compare-scope">Сравниваются зафиксированная база и моменты согласования запросов. Черновики, предложения и отклонения в сравнение не входят. Исходная ревизия не может быть позже второй.</p>
+          <form id="compare-form" class="compare-form" method="dialog" aria-describedby="compare-scope">
+            <div class="field">
+              <label for="compare-from">Исходная ревизия</label>
+              <select id="compare-from" disabled>
+                <option value="">Выберите ревизию</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="compare-to">Ревизия для сравнения</label>
+              <select id="compare-to" disabled>
+                <option value="">Выберите ревизию</option>
+              </select>
+            </div>
+            <button class="button button-secondary" id="compare-submit" type="submit" disabled>Сравнить</button>
+          </form>
+          <p class="live" id="compare-feedback" role="status" aria-live="polite" aria-atomic="true"></p>
+          <section class="compare-result" id="compare-result" aria-label="Результат сравнения" tabindex="-1" hidden></section>
+        </section>
+      </div>
+    </details>
+
+    <details class="panel current-scope-panel" id="current-scope-panel">
+      <summary id="current-scope-summary" aria-label="Текущий состав сметы">
+        <span class="section-summary">
+          <span class="eyebrow">04 · Согласованный объём</span>
+          <span class="summary-title">Текущий состав сметы</span>
+          <span class="panel-description">Остатки базовых работ и согласованных добавлений</span>
+        </span>
+        <svg class="chevron" width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="m5 7.5 5 5 5-5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </summary>
+      <div class="panel-body detail-body">
+        <p class="helper" id="current-scope-purpose">Не включает предложенные или отклонённые запросы и их причины. Итог относится к текущей зафиксированной смете, а не к будущему счёту.</p>
+        <form class="actions" id="current-scope-form" method="dialog" aria-describedby="current-scope-purpose">
+          <button class="button button-secondary" id="current-scope-preview" type="button" disabled>Посмотреть текущий состав</button>
+          <button class="button button-primary" id="current-scope-download" type="button" disabled>Скачать состав в Markdown</button>
+        </form>
+        <p id="current-scope-feedback" class="live" role="status" aria-live="polite" aria-atomic="true"></p>
+        <section id="current-scope-result" class="current-scope-result" aria-label="Текущие работы и суммы" tabindex="-1" hidden></section>
+        <p class="helper">Файл сохраняется локально. Перед передачей проверьте названия работ и суммы; ничего не отправляется автоматически.</p>
+      </div>
+    </details>
+
+    <details class="panel" id="files-panel">
+      <summary id="files-summary" aria-label="Выгрузки и восстановление">
+        <span class="section-summary">
+          <span class="eyebrow">05 · Файлы</span>
+          <span class="summary-title">Выгрузки и восстановление</span>
+          <span class="panel-description">Внутренний журнал и точная локальная копия</span>
+        </span>
+        <svg class="chevron" width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="m5 7.5 5 5 5-5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </summary>
+      <div class="panel-body detail-body">
+        <div class="file-grid">
+          <section class="inner-card" aria-labelledby="markdown-heading">
+            <h3 id="markdown-heading">Внутренний журнал сметы</h3>
+            <p class="helper">Полный Markdown включает запросы и их причины. Для состава без внутреннего журнала используйте раздел «Текущий состав сметы».</p>
+            <a class="button button-secondary" id="export-md" href="/api/export.md" download aria-disabled="true">Скачать внутренний Markdown</a>
+          </section>
+          <section class="inner-card" aria-labelledby="backup-heading">
+            <h3 id="backup-heading">Резервная копия JSON</h3>
+            <p class="helper">Файл содержит проект и историю, не зашифрован и не заменяет смету сам по себе.</p>
+            <a class="button button-secondary" id="download-backup" href="/api/backup" download aria-disabled="true">Скачать JSON</a>
+          </section>
+        </div>
+        <div class="recovery-help" id="recovery-help">
+          <h3>Открыть копию отдельно</h3>
+          <p class="helper">Проверьте файл через <code>inspect-backup</code>. Для восстановления используйте <code>restore-backup</code> с новым путём: активный файл не заменяется.</p>
+          <pre class="command-sample"><code>python3 server.py inspect-backup ./scope-ledger-workspace.json
+python3 server.py restore-backup ./scope-ledger-workspace.json --db ./recovered.json</code></pre>
+          <a class="button button-quiet" href="/README.md" target="_blank" rel="noopener">Инструкция по файлам (новая вкладка)</a>
+        </div>
+      </div>
+    </details>
+  </main>
+
+  <dialog class="dialog change-dialog" id="change-dialog" aria-labelledby="change-heading" aria-describedby="change-purpose">
+    <form id="change-form" method="dialog" autocomplete="off">
+      <div class="dialog-head">
+        <div>
+          <p class="eyebrow">Запрос на изменение</p>
+          <h2 id="change-heading">Новый запрос</h2>
+        </div>
+        <button class="button button-quiet" id="change-cancel" type="button">Закрыть</button>
+      </div>
+      <p class="helper" id="change-purpose">Сначала запрос попадёт на рассмотрение. Он не меняет текущую смету до отдельного решения.</p>
+      <div class="field dialog-field">
+        <label for="change-title">Название запроса</label>
+        <input id="change-title" type="text" maxlength="240" required autofocus>
+      </div>
+      <div class="field dialog-field">
+        <label for="change-reason">Причина изменения</label>
+        <textarea id="change-reason" rows="3" maxlength="2000" required placeholder="Что изменилось и почему"></textarea>
+      </div>
+      <div class="line-header">
+        <div>
+          <h3 id="change-lines-heading">Позиции запроса</h3>
+          <p class="helper" id="change-lines-help">Чтобы убрать работу, выберите позицию из исходной базы или из согласованного добавления. Ставка подставится сама, а количество не может быть больше остатка. Ставка добавления не может быть отрицательной.</p>
+        </div>
+        <button class="button button-secondary" id="change-add" type="button">Добавить позицию</button>
+      </div>
+      <div class="line-list" id="change-items" aria-labelledby="change-lines-heading" aria-describedby="change-lines-help"></div>
+      <p class="live" id="change-feedback" role="status" aria-live="polite" aria-atomic="true"></p>
+      <div class="actions dialog-actions">
+        <button class="button button-primary" id="change-save" type="submit" disabled>Сохранить запрос</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="dialog confirm-dialog" id="confirm-dialog" aria-labelledby="confirm-title" aria-describedby="confirm-summary">
+    <form id="confirm-form" method="dialog">
+      <p class="eyebrow">Подтвердите действие</p>
+      <h2 id="confirm-title">Проверьте решение</h2>
+      <p id="confirm-summary">Изменения останутся в локальном журнале.</p>
+      <p class="live" id="confirm-feedback" role="status" aria-live="polite" aria-atomic="true"></p>
+      <section id="confirm-preview" class="decision-preview" aria-label="Расчёт перед решением" hidden></section>
+      <div class="actions dialog-actions">
+        <button class="button button-quiet" id="confirm-refresh" type="button" hidden>Обновить расчёт</button>
+        <button class="button button-secondary" id="confirm-cancel" type="button" autofocus>Отмена</button>
+        <button class="button button-primary" id="confirm-apply" type="submit" disabled>Подтвердить</button>
+      </div>
+    </form>
+  </dialog>
+
+  <footer class="shell footer">
+    <p>Scope Ledger · Работает без подключения к внешним сервисам.</p>
+    <p>Не отправляет документы и не принимает платежи.</p>
+  </footer>
+</body>
+</html>
